@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--checkpoint",
-        default="cnn_project/models/cat_dog_cnn_best.pth",
+        default="models/cat_dog_cnn_best.pth",
         help="Path to the trained model weights.",
     )
     parser.add_argument(

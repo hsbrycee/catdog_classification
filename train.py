@@ -64,7 +64,7 @@ def main() -> None:
 
     history = {"train_loss": [], "val_loss": []}
     best_val_loss = float("inf")
-    best_model_path = Path("cnn_project/models/cat_dog_cnn_best.pth")
+    best_model_path = Path("models/cat_dog_cnn_best.pth")
 
     for epoch in range(1, num_epochs + 1):
         print(f"\n{'=' * 60}")
@@ -104,7 +104,7 @@ def main() -> None:
             best_val_loss = val_metrics["loss"]
             save_model(model, best_model_path)
 
-    plot_history(history, output_path=Path("cnn_project/data/training_curve.png"))
+    plot_history(history, output_path=Path("data/training_curve.png"))
 
     print("\nLoading best saved model before final test evaluation.")
     model.load_state_dict(torch.load(best_model_path, map_location=device))
