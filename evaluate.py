@@ -22,7 +22,7 @@ def main() -> None:
     print(f"Evaluation device: {device}")
 
     model = CatDogCNN(debug_shapes=False).to(device)
-    checkpoint_path = Path("cnn_project/models/cat_dog_cnn_best.pth")
+    checkpoint_path = Path("models/cat_dog_cnn_best.pth")
 
     if not checkpoint_path.exists():
         raise FileNotFoundError(

@@ -3,20 +3,109 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import Iterable
 
 from PIL import Image, UnidentifiedImageError
 import torch
+from dotenv import load_dotenv
 from torch.utils.data import DataLoader, Dataset, random_split
 from torchvision import transforms
 
+load_dotenv()
 
-# This is the real dataset path that exists on disk in this environment.
-# We point directly to PetImages because that folder contains the two class folders.
-DATASET_ROOT = Path(
-    r"C:\Users\hsbry\.cache\kagglehub\datasets\shaunthesheep\microsoft-catsvsdogs-dataset\versions\1\PetImages"
-)
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    """Interpret common true/false environment variable values."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _has_expected_class_dirs(root_dir: Path) -> bool:
+    """Check whether the dataset root already contains the Cat and Dog folders."""
+    return (root_dir / "Cat").exists() and (root_dir / "Dog").exists()
+
+
+def _download_dataset_from_gcs(dataset_root: Path) -> Path:
+    """
+    Download the dataset from Google Cloud Storage into the local dataset root.
+
+    Expected bucket layout:
+    - <GCS_DATASET_PREFIX>/Cat/...
+    - <GCS_DATASET_PREFIX>/Dog/...
+    """
+    bucket_name = os.environ.get("GCS_BUCKET_NAME", "catdog_br9ce").strip()
+    prefix = os.environ.get("GCS_DATASET_PREFIX", "").strip().strip("/")
+
+    if not bucket_name:
+        raise ValueError("GCS_BUCKET_NAME is required when USE_GCS_DATASET is enabled.")
+
+    if _has_expected_class_dirs(dataset_root):
+        print(f"Using existing local dataset at: {dataset_root}")
+        return dataset_root
+
+    from google.cloud import storage
+
+    client = storage.Client()
+    bucket = client.bucket(bucket_name)
+
+    dataset_root.mkdir(parents=True, exist_ok=True)
+
+    prefix_with_slash = f"{prefix}/" if prefix else ""
+    downloaded_files = 0
+
+    print(f"Storage client initialized with project: {client.project}")
+    print(f"Downloading dataset from gs://{bucket_name}/{prefix_with_slash} to {dataset_root}")
+
+    for blob in bucket.list_blobs(prefix=prefix_with_slash):
+        if blob.name.endswith("/"):
+            continue
+
+        relative_blob_path = blob.name[len(prefix_with_slash) :] if prefix_with_slash else blob.name
+        if not relative_blob_path:
+            continue
+
+        destination_path = dataset_root / relative_blob_path
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        blob.download_to_filename(destination_path)
+        downloaded_files += 1
+
+    if downloaded_files == 0:
+        raise RuntimeError(
+            f"No files were downloaded from gs://{bucket_name}/{prefix_with_slash}. "
+            "Check GCS_BUCKET_NAME, GCS_DATASET_PREFIX, and your credentials."
+        )
+
+    if not _has_expected_class_dirs(dataset_root):
+        raise RuntimeError(
+            f"Downloaded files into {dataset_root}, but Cat/ and Dog/ folders were not found. "
+            "Make sure GCS_DATASET_PREFIX points at the PetImages folder."
+        )
+
+    print(f"Downloaded {downloaded_files} dataset files from Google Cloud Storage.")
+    return dataset_root
+
+
+def resolve_dataset_root() -> Path:
+    """
+    Resolve the dataset location from environment variables.
+
+    Priority:
+    1. If USE_GCS_DATASET is true, sync from GCS into DATASET_ROOT.
+    2. Otherwise, use DATASET_ROOT directly.
+    """
+    dataset_root = Path(os.environ.get("DATASET_ROOT", "data/PetImages")).expanduser()
+
+    if _env_flag("USE_GCS_DATASET", default=False):
+        return _download_dataset_from_gcs(dataset_root)
+
+    return dataset_root
+
+
+DATASET_ROOT = resolve_dataset_root()
 
 
 @dataclass

@@ -12,20 +12,52 @@ The code is intentionally written with many comments so you can learn:
 
 ## Dataset Path
 
-This project uses the local dataset stored at:
+The dataset location is configured with environment variables.
 
-`C:\Users\hsbry\.cache\kagglehub\datasets\shaunthesheep\microsoft-catsvsdogs-dataset\versions\1\PetImages`
+By default, the project reads from:
 
-Expected class folders:
+`DATASET_ROOT=data/PetImages`
+
+Expected class folders inside `DATASET_ROOT`:
 
 - `Cat`
 - `Dog`
 
+If you want to pull the dataset from Google Cloud Storage instead of keeping a fixed local path:
+
+1. Copy `.env.example` to `.env`
+2. Authenticate with Application Default Credentials:
+
+```bash
+gcloud auth application-default login
+gcloud config set project project-2c7527fa-c3bf-44de-9df
+```
+
+3. Fill in your bucket values in `.env`
+4. Set `USE_GCS_DATASET=true`
+
+Expected bucket layout:
+
+```text
+catdog_br9ce/
+├── Cat/
+└── Dog/
+```
+
+If your bucket uses a nested folder such as `PetImages/Cat/...`, set:
+
+```env
+GCS_DATASET_PREFIX=PetImages
+```
+
 ## Project Structure
 
 ```text
-cnn_project/
+.
+├── README.md
 ├── data/
+│   └── training_curve.png            # created after training
+├── inference_dataset/
 ├── models/
 │   ├── __init__.py
 │   ├── cnn_model.py
@@ -36,8 +68,7 @@ cnn_project/
 │   └── train_utils.py
 ├── train.py
 ├── evaluate.py
-├── inference.py
-└── README.md
+└── inference.py
 ```
 
 ## CNN Architecture
@@ -168,28 +199,25 @@ This is how the CNN slowly learns filters that separate cats from dogs.
 From the project root:
 
 ```bash
-cd d:\project\cat_dog\cnn_project
 python train.py
 ```
 
 After training:
 
 ```bash
-cd d:\project\cat_dog\cnn_project
 python evaluate.py
 ```
 
 To predict one image, for example a photo of your cat:
 
 ```bash
-cd d:\project\cat_dog\cnn_project
 python inference.py --image "C:\path\to\your\cat_photo.jpg"
 ```
 
 You can also pass a custom checkpoint path:
 
 ```bash
-python inference.py --image "C:\path\to\your\cat_photo.jpg" --checkpoint "cnn_project\models\cat_dog_cnn_best.pth"
+python inference.py --image "C:\path\to\your\cat_photo.jpg" --checkpoint "models\cat_dog_cnn_best.pth"
 ```
 
 ## Expected Output
@@ -221,5 +249,5 @@ During inference, you will see:
 Install these if they are not already available:
 
 ```bash
-pip install torch torchvision scikit-learn matplotlib pillow
+pip install -r requirements.txt
 ```
