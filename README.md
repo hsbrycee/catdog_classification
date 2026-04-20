@@ -1,4 +1,4 @@
-# CNN Project: Cat vs Dog Classification with PyTorch
+﻿# CNN Project: Cat vs Dog Classification with PyTorch
 
 This project teaches how to build a Convolutional Neural Network from scratch for a binary image classification problem: cat vs dog.
 
@@ -12,63 +12,19 @@ The code is intentionally written with many comments so you can learn:
 
 ## Dataset Path
 
-The dataset location is configured with environment variables.
+The project reads the dataset from the local `data/` folder.
 
-By default, the project reads from:
-
-`DATASET_ROOT=data/PetImages`
-
-Expected class folders inside `DATASET_ROOT`:
+Expected class folders:
 
 - `Cat`
 - `Dog`
 
-If you want to pull the dataset from Google Cloud Storage instead of keeping a fixed local path:
-
-1. Copy `.env.example` to `.env`
-2. Authenticate with Application Default Credentials:
-
-```bash
-gcloud auth application-default login
-gcloud config set project project-2c7527fa-c3bf-44de-9df
-```
-
-3. Fill in your bucket values in `.env`
-4. Set `USE_GCS_DATASET=true`
-
-Expected bucket layout:
+Folder layout:
 
 ```text
-catdog_br9ce/
+data/
 ├── Cat/
 └── Dog/
-```
-
-If your bucket uses a nested folder such as `PetImages/Cat/...`, set:
-
-```env
-GCS_DATASET_PREFIX=PetImages
-```
-
-## Project Structure
-
-```text
-.
-├── README.md
-├── data/
-│   └── training_curve.png            # created after training
-├── inference_dataset/
-├── models/
-│   ├── __init__.py
-│   ├── cnn_model.py
-│   └── cat_dog_cnn_best.pth          # created after training
-├── utils/
-│   ├── __init__.py
-│   ├── dataset.py
-│   └── train_utils.py
-├── train.py
-├── evaluate.py
-└── inference.py
 ```
 
 ## CNN Architecture
@@ -251,3 +207,25 @@ Install these if they are not already available:
 ```bash
 pip install -r requirements.txt
 ```
+
+
+
+## MLflow Tracking
+
+Training logs to MLflow automatically when you run:
+
+```bash
+python train.py
+```
+
+Default behavior:
+- Uses local tracking storage in `./mlruns`
+- Uses experiment name from `.env` (`MLFLOW_EXPERIMENT_NAME=cat_dog_cnn`)
+
+To open the MLflow UI locally:
+
+```bash
+mlflow ui --backend-store-uri ./mlruns
+```
+
+Then open http://127.0.0.1:5000 in your browser.

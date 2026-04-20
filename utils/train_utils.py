@@ -11,12 +11,11 @@ from sklearn.metrics import accuracy_score, confusion_matrix, precision_score, r
 
 def get_device() -> torch.device:
     """
-    Choose GPU when available because training is much faster on a GPU.
-    Otherwise fall back to CPU.
+    Enforce CUDA-only execution for this project.
     """
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    return torch.device("cpu")
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is required on this machine, but no CUDA device is available.")
+    return torch.device("cuda")
 
 
 def logits_to_predictions(logits: torch.Tensor) -> torch.Tensor:
