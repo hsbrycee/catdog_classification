@@ -6,3 +6,6 @@ matplotlib
 scikit-learn
 python-dotenv
 mlflow
+fastapi
+uvicorn[standard]
+python-multipart
